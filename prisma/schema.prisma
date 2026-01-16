@@ -1,0 +1,84 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id           String    @id @default(cuid())
+  fullName     String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("USER")
+  createdAt    DateTime  @default(now())
+  
+  videoProgress VideoProgress[]
+  attempts      Attempt[]
+  certificates  Certificate[]
+  auditLogs     AuditLog[]
+}
+
+model VideoProgress {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  watchedSeconds Float   @default(0)
+  percent       Float    @default(0)
+  updatedAt     DateTime @default(now()) @updatedAt
+  
+  @@unique([userId])
+}
+
+model Question {
+  id           String   @id @default(uuid())
+  text         String
+  optionA      String
+  optionB      String
+  optionC      String
+  optionD      String
+  correctOption String  // 'A' | 'B' | 'C' | 'D'
+  createdAt    DateTime @default(now())
+}
+
+model Attempt {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scorePercent Float
+  passed       Boolean
+  startedAt    DateTime
+  finishedAt   DateTime
+  createdAt    DateTime @default(now())
+}
+
+model Certificate {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  certNumber   String   @unique
+  programTitle String
+  hours        Int
+  scorePercent Float
+  status       String @default("VALID")
+  issuedAt     DateTime @default(now())
+  pdfPath      String
+  
+  @@index([certNumber])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  actorUserId String?
+  user        User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  action      String   // 'certificate_issued' | 'certificate_revoked'
+  meta        String?
+  createdAt   DateTime @default(now())
+  
+  @@index([action, createdAt])
+}
